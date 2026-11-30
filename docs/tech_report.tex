@@ -1,0 +1,134 @@
+
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{float}
+
+\geometry{margin=2.5cm}
+
+\title{Svrstavanje subreddita prema politickim stajalistima}
+\author{Fran Rabljenovic, Luka Njavro}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Uvod}
+
+Politicka stajalista cesto se modeliraju kao tocke u ravini razapetoj dvama osima, jedna os mjeri stajaliste prema upravi, cije su krajnosti autoritarizam odnosno libertarianizam, a druga os mjeri stajaliste prema ekonomiji, cije su krajnosti lijeva odnosno desna politika. U ovom izvjescu nadalje opisujemo postupak kojim smo, polazeci od podataka o zajednickim korisnicima parova subreddita, napravili model koji procjenjuje prevladavajuce politicko stajaliste u subredditima.
+
+\section{Podaci}
+
+Podatke smo preuzeli sa stranice subredditstats.com, u obliku json datoteka. Stranica za svaki subreddit nudi pristup datoteci koja sadrzi parove \((\text{sub2}, \text{cnt})\) gdje je \(\text{sub2}\) neki drugi subreddit a \(\text{cnt}\) je broj korisnika uocenih u promatranom subredditu koji takodjer posjecuju \(\text{sub2}\). Uz to, postoji i datoteka koja prati ukupne brojeve uocenih korisnika za svaki subreddit, te API endpoint koji mapira unutarnje ID-eve u imena subreddita.
+
+S obzirom na rate limiting, nije bilo moguce preuzeti sve datoteke koje prate presjeke izmedu subreddita, stoga smo prioritet davali subredditima s najvecim brojem korisnika. U sljedecem odjeljku cemo opravdati zasto ovo i otkriva daje skoro sve dostupne informacije.
+
+\section{Obradivanje podataka}
+
+S obzirom da zelimo izdvojiti strukturu mreze sa predznakom iz navedenih podataka, moramo uvesti pravilo kojim cemo odluciti koje veze cemo prihvatiti kao sigurno pozitivne, a koje kao sigurno negative. Jedan razuman nacin da to formuliramo jest da promatramo igru u kojoj biramo nasumicnog korisnika i gledamo koje subreddite koristi. Tada nas zanima uvjetna vjerojatnost \(P(\text{korisnik u subredditu B}|\text{korisnik u subredditu A})\). Pozitivne veze su one gdje je ova uvjetna vjerojatnost veca od \(P(\text{korisnik u subredditu B})\), odnosno \[\frac{P(\text{korisnik u A}\land\text{korisnik u B})}{P(\text{korisnik u A})P(\text{korisnik u B})}\] vece od jedan. Analogno vrijedi za negativne, samo gledamo da ovaj izraz bude manji od 1. Neka je \(p := P(\text{korisnik u subredditu B}|\text{korisnik u subredditu A})\), te neka je \(n\) broj korisnika u subredditu A. Za fiksan \(n\), velicina presjeka izmedu A i B ima binomnu distribuciju s parametrima \(n,p\), a s obzirom da je ukupan broj uocenih korisnika jako velik, varijanca ukupnog broja korisnika uocenih u B je iznimno malena, pa taj broj podjeljen sa brojem svih korisnika uzimamo kao egzaktnu vrijednost \(P(\text{korisnik u subredditu B})\). Tada statistickim testom na binomnoj distribuciji utvrdujemo do \(1\%\) znacajnosti je li \(p\) veci ili manji od \(P(\text{korisnik u subredditu B})\).
+
+Dodatno, sto subredditi A i B imaju manje korisnika, to je teze utvrditi direktnu vezu izmedu njih, a kako histogram velicina subreddita ima oblik grafa \(\frac{1}{x}\), \(1000\) datoteka za najvece subreddite otkriva gotovo sve informacije koje o zabiljezenih \(35000\) subreddita.
+
+Nakon navedenog postupka, neki subredditi su uklonjeni iz daljnjih razmatranja jer su bili izolirani vrhovi u grafu. Koristeci skripte iz direktorija analysis, mozemo se uvjeriti da mreza ima samo jednu netrivijalnu (drugim rijecima, broj cvorova je veci od 1) povezanu cjelinu, racunajuci i pozitivne i negativne veze. Istom skriptom utvrdeno je da mreza nije k-balanced, jer je oko \(1\%\) veza pogresno zapisano. Ovo se ipak ignorira u daljnjem postupku jer ocekujemo da je udio takvih veza premali da bi poremetio sljedecu metodu.
+
+\section{Aproksimacija niskog ranga}
+
+U radu $Low Rank Modeling of Signed Networks$, opisana je metoda za nadopunjavanje nepotpune k-weakly balanced mreze s predznakom, koja koristi stohasticki gradijentni spust da minimizira \[\sum_{(i,j)\in E} \sigma(-A_{ij} U_i \cdot W_j) \] odnosno trazi faktorizaciju $\text{sign}(U W^T) \approx A$, gdje je $A$ potpuna mreza a $U$ i $W$ su $\mathbb{R}^{n \times k}$. U nasem radu, jos dodatno dajemo uvjet $U = W$, u nastavku slijedi dokaz da je i dalje moguce naci rijesenje ranga najvise $k$.
+
+Za pocetak, uzmimo k-weakly balanced mrezu gdje je $k=n$, odnosno \[
+	A \in \mathbb{R}^{k \times k}, A_{ij} = \begin{cases}
+	1 \: \text{ako} \: i=j \\ -1 \: \text{inace}
+	\end{cases}
+\]
+Neka je \[
+	G \in \mathbb{R}^{k \times k}, G_{ij} = \begin{cases}
+	1 \: \text{ako} \: i=j \\ -\frac{1}{k} \: \text{inace}
+	\end{cases}
+\]
+Prema Gersgorinovom teoremu, sve svojstvene vrijednosti od G su sadrzane u $K(0,\frac{k-1}{k})$, posebno G nema negativnih svojstveni vrijednosti. Jos uz cinjenicu da je G simetricna, slijedi da postoji $R \in \mathbb{R}^{n \times n}$, tako da $R^T R = G$, odnosno $\text{sign}(R^T R) = A$.
+
+Ako $n > k$, mozemo definirati matricu $U$ tako da za svaku klasu mreze $A$, $C_m = \{i_1, ..., i_l\}$ vrijedi $U_{i_j} = R_m$. Tada je $(U^T U)_{ij}$ jednako 1 ako su $i,j$ u istoj klasi, a $-\frac{1}{k}$ ako su u razlicitim klasama. Slijedi da je uvijek moguce rijesiti problem za $U = W$ ranga $k$
+
+\section{Dodjeljivanje feature vektora subredditima}
+
+Svakom vektoru dodjeljujemo pripadni stupac $U_i$ iz matrice $U$, koju nalazimo pomocu skripte train/train.py. Model je treniran unutar 22 obilaska svih zapisanih veza te za $k=10$. U nastavku slijedi histogram gresaka na vezama izdvojenim kao testnim podatacima, gdje je greska za $(i,j) \in E$ dana sa $\sigma(-A_{ij} U_i \cdot U_j)$
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{errors.png}
+    \caption{Histogram gresaka}
+    \label{fig:myimage}
+\end{figure}
+
+Slicnost izmedu subreddita mozemo mjeriti uzimanjem kosinusa izmedu njihovih vektora.
+
+\begin{table}[H]
+    \centering
+    \caption{r/croatia}
+    \label{tab:rankings}
+    \begin{tabular}{r l r @{\hspace{1.5cm}} r l r}
+        \multicolumn{3}{c}{\textbf{TOP 10}} &
+        \multicolumn{3}{c}{\textbf{BOTTOM 10}} \\
+        \hline
+        \# & Subreddit & Score & \# & Subreddit & Score \\
+        \hline
+        1 & croatia & 1.000 & 1 & mademesmile & -0.548 \\
+        2 & serbiankim & 0.977 & 2 & supermodeldogs & -0.552 \\
+        3 & cromunity & 0.975 & 3 & leggings & -0.558 \\
+        4 & socialisttacticalgear & 0.972 & 4 & tibetanlanguage & -0.568 \\
+        5 & sveopsta & 0.951 & 5 & wellwornbimbos & -0.570 \\
+        6 & undertaletr & 0.950 & 6 & twoxchromosomes & -0.575 \\
+        7 & papajohnsmilitary & 0.949 & 7 & u\_ashtonblakexoxo & -0.576 \\
+        8 & tamamahbapengelli & 0.948 & 8 & tampabay & -0.620 \\
+        9 & snappijuorut & 0.945 & 9 & u\_your-anonymous-angel & -0.632 \\
+        10 & dankinindia & 0.943 & 10 & sextstories & -0.741 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Dodatno, razne kvalitativne informacije se prirodno pojavljuju u feature vektorima kao potprostori. Na sljedecoj tablici mozemo vidjeti, primjerice, da ako uzmemo razliku vektora r/financije i r/croatia, najveci kosinus ce biti sa subredditima koji imaju neke veze s financijama, sto upucuje na to da postoji neka skrivena baza u kojoj je svaka koordinata neko kvalitativno svojstvo tog subreddita, npr broj korisnika koji se interesiraju za financije.
+
+\begin{table}[H]
+    \centering
+    \caption{r/financije - r/croatia}
+    \label{tab:rankings2}
+    \begin{tabular}{r l r @{\hspace{1.5cm}} r l r}
+        \multicolumn{3}{c}{\textbf{TOP 10}} &
+        \multicolumn{3}{c}{\textbf{BOTTOM 10}} \\
+        \hline
+        \# & Subreddit & Score & \# & Subreddit & Score \\
+        \hline
+        1 & canadapennystocks & 0.811 & 1 & spooktober & -0.840 \\
+        2 & usps & 0.811 & 2 & the\_horny\_revolution & -0.840 \\
+        3 & fundrise & 0.809 & 3 & takingdownusnoncolony & -0.843 \\
+        4 & tax & 0.805 & 4 & me\_irl & -0.850 \\
+        5 & flooring & 0.798 & 5 & askouija & -0.851 \\
+        6 & credit & 0.798 & 6 & sixtysecondsinafrica & -0.857 \\
+        7 & instacart & 0.798 & 7 & prequelmemes & -0.861 \\
+        8 & financialplanning & 0.796 & 8 & croppedhentaimemes & -0.862 \\
+        9 & smashingfour & 0.796 & 9 & dankmemes & -0.862 \\
+        10 & merrilledge & 0.792 & 10 & relatable\_memes\_ & -0.867 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Odredivanje politickih stajalista}
+
+Ranije opisanu ravninu politickog kompasa cemo uloziti u prostor feature vektora kao neku linearnu mnogostrukost. Odnosno trazimo afinu funkciju
+\[f : \mathbb{R}^k \rightarrow \mathbb{R}^2, f(v) = (p_X \cdot v + b_X, p_Y \cdot v + b_Y)\]
+S obzirom da je slika dimenzije dva, dovoljno je prilagoditi ovu funkciju na malom rucno odabranom skupu subreddita $\{v_1, ..., v_m\} \subset \mathbb{R}^k$ i predodredenih pozicija $\{y_1, ..., y_m\} \subset \mathbb{R}^2$ na kompasu. Za svaki $v_i$ mozemo naci $V_i \in \mathbb{R}^{2(k+1) \times 2}$ tako da $f(v_i) = V \cdot f_{\text{params}} = V \cdot [p_X^T b_X p_Y^T b_Y]^T$. Vertikalnom konkatenacijom matrica $V_i$ i vektora $y_i$ dobivamo sustav $V \cdot f_{\text{params}} = Y$, koji aproksimiramo najbolje moguce koristeci QR faktorizaciju. U analysis/compass.py ova metoda je implementirana te se za prilagodavanje koriste 4 skupa subreddita, po jedan za svaki kvadrant kompasa. S obzirom da skupine nisu iste velicine, skaliranjem pripadnih redaka $V$ i $Y$ postizemo da svi kvadranti imaju jednaku vaznost neovisno o broju primjeraka.
+
+Kao krajnji rezultat ovog izvjestaja, u nastavku slijedi graf kompasa na kojem su oznacene pozicije odabranih subreddita.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{compass.png}
+    \caption{Politicki kompas}
+    \label{fig:myimage}
+\end{figure}
+
+\end{document}
