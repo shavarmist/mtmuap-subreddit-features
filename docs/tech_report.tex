@@ -37,7 +37,7 @@ Nakon navedenog postupka, neki subredditi su uklonjeni iz daljnjih razmatranja j
 
 \section{Aproksimacija niskog ranga}
 
-U radu $Low Rank Modeling of Signed Networks$, opisana je metoda za nadopunjavanje nepotpune k-weakly balanced mreze s predznakom, koja koristi stohasticki gradijentni spust da minimizira \[\sum_{(i,j)\in E} \sigma(-A_{ij} U_i \cdot W_j) \] odnosno trazi faktorizaciju $\text{sign}(U W^T) \approx A$, gdje je $A$ potpuna mreza a $U$ i $W$ su $\mathbb{R}^{n \times k}$. U nasem radu, jos dodatno dajemo uvjet $U = W$, u nastavku slijedi dokaz da je i dalje moguce naci rijesenje ranga najvise $k$.
+U radu\footnote{Cho-Jui Hsieh, Kai-Yang Chiang, and Inderjit S. Dhillon, ``Low Rank Modeling of Signed Networks.''} je opisana metoda za nadopunjavanje nepotpune k-weakly balanced mreze s predznakom, koja koristi stohasticki gradijentni spust da minimizira \[\sum_{(i,j)\in E} \sigma(-A_{ij} U_i \cdot W_j) \] odnosno trazi faktorizaciju $\text{sign}(U W^T) \approx A$, gdje je $A$ potpuna mreza a $U$ i $W$ su $\mathbb{R}^{n \times k}$. U nasem radu, jos dodatno dajemo uvjet $U = W$, u nastavku slijedi dokaz da je i dalje moguce naci rijesenje ranga najvise $k$.
 
 Za pocetak, uzmimo k-weakly balanced mrezu gdje je $k=n$, odnosno \[
 	A \in \mathbb{R}^{k \times k}, A_{ij} = \begin{cases}
