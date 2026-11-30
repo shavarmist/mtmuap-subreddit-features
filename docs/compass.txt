@@ -1,0 +1,14 @@
+r/communism : (-0.758, 1.452) - AUTH,LIJEVO
+r/conservative : (1.040, 0.822) - AUTH,DESNO
+r/anarchism : (-0.745, -1.135) - LIB,LIJEVO
+r/libertarian : (0.813, -1.167) - LIB,DESNO
+r/israel : (0.103, -0.178) - LIB,DESNO
+r/palestine : (-0.831, 1.794) - AUTH,LIJEVO
+r/israelpalestine : (-0.693, 0.371) - AUTH,LIJEVO
+r/croatia : (3.839, -3.032) - LIB,DESNO
+r/bih : (-0.320, 0.789) - AUTH,LIJEVO
+r/serbia : (1.697, 0.110) - AUTH,DESNO
+r/financije : (0.722, -0.242) - LIB,DESNO
+r/slovenia : (0.946, -1.714) - LIB,DESNO
+r/albania : (-0.193, 1.099) - AUTH,LIJEVO
+r/trueunpopularopinion : (-2.083, 2.670) - AUTH,LIJEVO
