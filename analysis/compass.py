@@ -109,21 +109,22 @@ import matplotlib.pyplot as plt
 def plot_compass(compass, subs):
     fig, ax = plt.subplots(figsize=(10, 8))
 
+    points = []
     Mx, My = 0, 0
+
     for sub in subs:
         x, y = compass.locate(sub)
-        lab = f'{labf(y, 'LIB', 'AUTH')},{labf(x, 'LIJEVO', 'DESNO')}'
+        points.append((sub, x, y))
+
+        lab = f"{labf(y, 'LIB', 'AUTH')},{labf(x, 'LIJEVO', 'DESNO')}"
         print(f"r/{sub} : ({x:.3f}, {y:.3f}) - {lab}")
+
         Mx = max(Mx, abs(x))
         My = max(My, abs(y))
-    Mx *= 1.2
-    My *= 1.2
-    for sub in subs:
-        x, y = compass.locate(sub)
-        x /= Mx*.5
-        y /= My*.5
+
+    for sub, x, y in points:
         ax.scatter(x, y, s=45)
-        ax.annotate('r/'+sub, (x, y), xytext=(5, 5),
+        ax.annotate('r/' + sub, (x, y), xytext=(-15, 5),
                     textcoords='offset points', fontsize=9)
 
     ax.axhline(0, color='black', linewidth=0.8)
@@ -138,21 +139,28 @@ def plot_compass(compass, subs):
     ax.text(0.5, 0.02, 'Liberalizam',
             transform=ax.transAxes, ha='center', va='bottom', fontweight='bold')
 
-    ax.set_xlim(-2, 2)
-    ax.set_ylim(-2, 2)
+    E = 2
+    ax.set_xlim(-max(Mx * E, 1), max(Mx * E, 1))
+    ax.set_ylim(-max(My * E, 1), max(My * E, 1))
+
+    ax.set_xscale('symlog', linthresh=1)
+    ax.set_yscale('symlog', linthresh=1)
+
     ax.set_aspect('equal', adjustable='box')
     ax.set_title('Politicki kompas')
 
+    ax.grid(True, which='both', alpha=0.2)
     plt.tight_layout()
     plt.show()
 
 
+
 plot_compass(compass, [
-    'communism', 'conservative', 'anarchism', 'libertarian',
+    'communism', 'conservative', 'anarchism', 'libertarian', 'vegan', 'antinatalism',
     'israel', 'palestine', 'israelpalestine',
-    'croatia', 'bih', 'serbia', 'financije',
-    'slovenia', 'albania',
-    'trueunpopularopinion'
+    'croatia', 'bih', 'serbia', 'slovenia', 'albania',
+    'wallstreetbets', 'trueunpopularopinion', 'unpopularopinion',
+    'schizophrenia', 'christianity', 'truechristian', 'islam'
 ])
 
 

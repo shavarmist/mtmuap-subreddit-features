@@ -88,8 +88,7 @@ class Trainer:
         if j != 0:
             self.do_batch(batched_edges)
 
-    def report(self, edges = None):
-        print("Computing error profile...")
+    def errorlist(self, edges = None):
         errors = []
         if edges == None:
             edges = self.edges
@@ -98,8 +97,13 @@ class Trainer:
             q = -s * np.dot(self.features[:,i], self.features[:,j])
             errors.append(sigmoid(q))
         errors.sort()
+        return errors
+
+    def report(self, edges = None):
+        print("Computing error profile...")
         n_points = 50
         table = []
+        errors = self.errorlist(edges)
         for i in range(0, n_points):
             table.append(f'{100*(i+1)//(n_points+2)}: {errors[len(errors)*(i+1)//(n_points+2)]:.3f}'.rjust(12))
 
@@ -152,5 +156,43 @@ def grade_model():
     print("=== TEST EDGES ===")
     trainer.report(test_edges)
 
-grade_model()
+def graph_model():
+    for k, v in readjson('dataset/features.json').items():
+        trainer.features[:,idx2i[k]] = np.array(v)
+    errors = trainer.errorlist(test_edges)
+
+    import matplotlib.pyplot as plt
+    import matplotlib.ticker as mtick
+    
+    plt.hist(errors, bins=30, edgecolor='black', weights=np.ones(len(errors)) / len(errors))
+   
+    plt.gca().yaxis.set_major_formatter(
+        mtick.PercentFormatter(xmax=1)
+    )
+
+    plt.xlabel('greska (0 - 1)')
+    plt.ylabel('udio test primjera')
+    plt.title('Histogram')
+    
+    plt.show()
+
+
+import argparse
+parser = argparse.ArgumentParser(
+                    prog='train',
+                    description='train',
+                    epilog='...')
+
+parser.add_argument('task')
+args = parser.parse_args()
+
+if args.task == 'grade':
+    grade_model()
+elif args.task == 'train':
+    train_model()
+elif args.task == 'graph':
+    graph_model()
+else:
+    print('task can only be grade,train,graph')
+
 
